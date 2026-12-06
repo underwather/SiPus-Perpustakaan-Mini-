@@ -1,4 +1,3 @@
-// anggota.cpp - Modul Anggota (F2)
 #include "sipus.h"
 #include <iomanip>
 #include <iostream>
@@ -21,7 +20,7 @@ bool tambahAnggota(DaftarAnggota& d, const Anggota& a) {
     if (!formatKodeValid(a.id, "AG-")) return false;
     if (!teksAman(a.nama) || !teksAman(a.prodi)) return false;
     if (a.sedangPinjam < 0 || a.sedangPinjam > MAKS_PINJAM) return false;
-    if (cariAnggota(d, a.id) != nullptr) return false; // ID harus unik
+    if (cariAnggota(d, a.id) != nullptr) return false;
     pastikanKapasitas(d.data, d.n, d.kapasitas);
     d.data[d.n++] = a;
     return true;

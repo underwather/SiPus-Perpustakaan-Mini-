@@ -1,4 +1,3 @@
-// laporan.cpp - Modul Laporan (F7): rekap kategori x bulan (array 2D)
 #include "sipus.h"
 #include <iomanip>
 #include <iostream>

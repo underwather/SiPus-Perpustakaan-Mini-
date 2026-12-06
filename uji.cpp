@@ -1,4 +1,3 @@
-// uji.cpp - pengujian otomatis SiPus (F1-F8, termasuk kasus batas)
 #include <cstdio>
 #include <iostream>
 #include "sipus.h"
@@ -11,12 +10,11 @@ void cek(bool kondisi, const string& nama) {
 }
 
 int main() {
-    // ===== F1: kelola buku =====
     DaftarBuku d;
     inisialisasi(d, 2);
     tambahBuku(d, {"BK-002", "Struktur Data", "Wati", 0, 2024, 3, 0});
     tambahBuku(d, {"BK-001", "Algoritma", "Budi", 0, 2023, 1, 0});
-    tambahBuku(d, {"BK-003", "Basis Data", "Sari", 1, 2022, 2, 0}); // memicu pembesaran
+    tambahBuku(d, {"BK-003", "Basis Data", "Sari", 1, 2022, 2, 0});
     cek(d.n == 3 && d.kapasitas >= 3, "F1 array membesar");
     Buku ganda = {"BK-001", "X", "Y", 0, 2020, 1, 0};
     cek(!tambahBuku(d, ganda), "F1 kode ganda ditolak");
@@ -27,13 +25,11 @@ int main() {
         "F1 ubah buku");
     cek(!ubahBuku(d, "BK-999", "X", "Y", 0, 2020, 1), "F1 ubah buku tak ada ditolak");
 
-    // ===== F5: pencarian =====
     cek(cariKode(d, "BK-404") == nullptr, "F5 cari kode tidak ada -> nullptr");
     cek(cariKode(d, "BK-001") != nullptr && cariKode(d, "BK-001")->penulis == "Budi", "F5 cari kode ada");
     cek(cariJudul(d, "BASIS") == 1, "F5 cari judul tidak peka huruf besar/kecil");
     cek(cariJudul(d, "zzz") == 0, "F5 cari judul tanpa hasil");
 
-    // ===== F6: pengurutan + binary search rekursif =====
     urutkanKode(d);
     cek(d.data[0].kode == "BK-001" && d.data[1].kode == "BK-002" && d.data[2].kode == "BK-003",
         "F6 urut kode");
@@ -50,7 +46,6 @@ int main() {
     bebaskan(d);
     cek(d.data == nullptr, "memori buku dibebaskan");
 
-    // ===== F2: anggota =====
     DaftarAnggota a;
     inisialisasi(a, 2);
     for (int i = 1; i <= 5; i++) {
@@ -62,14 +57,13 @@ int main() {
     cek(ubahAnggota(a, "AG-002", "Siti", "SI") && cariAnggota(a, "AG-002")->nama == "Siti",
         "F2 ubah anggota");
 
-    // ===== F3: peminjaman =====
     DaftarBuku b;
     inisialisasi(b, 4);
     tambahBuku(b, {"BK-001", "Algoritma", "Budi", 0, 2023, 10, 0});
     tambahBuku(b, {"BK-002", "Struktur Data", "Wati", 0, 2024, 10, 0});
     tambahBuku(b, {"BK-003", "Basis Data", "Sari", 1, 2022, 10, 0});
     tambahBuku(b, {"BK-004", "Jaringan", "Andi", 2, 2021, 10, 0});
-    tambahBuku(b, {"BK-005", "Kalkulus", "Rina", 3, 2020, 1, 0}); // stok 1
+    tambahBuku(b, {"BK-005", "Kalkulus", "Rina", 3, 2020, 1, 0});
     DaftarTransaksi t;
     inisialisasi(t, 2);
     Tanggal t1 = {1, 11, 2026};
@@ -87,7 +81,6 @@ int main() {
     cek(pinjamBukuStatus(t, b, a, "AG-003", "BK-001", {31, 2, 2026}) == ERR_TANGGAL, "F3 tanggal tidak valid");
     cek(t.n >= 4 && t.kapasitas >= t.n, "F3 array transaksi membesar");
 
-    // ===== F4: pengembalian dan denda =====
     cek(selisihHari({28, 2, 2024}, {1, 3, 2024}) == 2, "F4 selisih hari tahun kabisat");
     cek(selisihHari({25, 12, 2026}, {3, 1, 2027}) == 9, "F4 selisih hari lintas tahun");
     int denda, telat;
@@ -108,12 +101,10 @@ int main() {
     cek(tambahHari({28, 2, 2026}, 7).hari == 7 && tambahHari({28, 2, 2026}, 7).bulan == 3,
         "F4 batas kembali lintas bulan");
 
-    // ===== F1 aturan bisnis: hapus buku =====
     cek(!hapusBukuAman(b, t, "BK-003"), "F1 buku masih dipinjam tidak boleh dihapus");
     cek(hapusBukuAman(b, t, "BK-004") && cariKode(b, "BK-004") == nullptr, "F1 hapus buku tidak dipinjam");
     cek(!hapusBuku(b, "BK-404"), "F1 hapus buku tidak ada");
 
-    // ===== F7: rekap =====
     int rekap[JML_KATEGORI][JML_BULAN];
     isiRekap(t, b, rekap);
     int totalSemua = 0;
@@ -126,13 +117,11 @@ int main() {
     isiRekap(t, b, rekap, 2025);
     cek(kategoriTerpopuler(rekap) == -1, "F7 rekap tahun tanpa data");
 
-    // ===== F8: rekursif =====
     cek(totalDendaRekursif(t.data, t.n) == 4000, "F8 total denda rekursif");
     cek(totalDendaRekursif(t.data, 0) == 0, "F8 total denda array kosong");
     cek(riwayatAnggotaRekursif(t.data, t.n, "AG-001", false) == 3, "F8 riwayat anggota rekursif");
     cek(riwayatAnggotaRekursif(t.data, t.n, "AG-999", false) == 0, "F8 riwayat anggota tak ada");
 
-    // ===== Penyimpanan berkas =====
     cek(simpanData(b, a, t, "uji_tmp"), "berkas: simpan");
     DaftarBuku b2; DaftarAnggota a2; DaftarTransaksi t2;
     inisialisasi(b2, 4); inisialisasi(a2, 4); inisialisasi(t2, 4);
@@ -143,7 +132,6 @@ int main() {
     remove("uji_tmp_buku.txt"); remove("uji_tmp_anggota.txt"); remove("uji_tmp_transaksi.txt");
     bebaskan(b2); bebaskan(a2); bebaskan(t2);
 
-    // ===== Memori =====
     bebaskan(b); bebaskan(a); bebaskan(t);
     cek(b.data == nullptr && a.data == nullptr && t.data == nullptr, "memori dibebaskan");
 

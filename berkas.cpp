@@ -1,8 +1,6 @@
-// berkas.cpp - Penyimpanan data ke berkas teks (<fstream>) dan data contoh
 #include "sipus.h"
 #include <fstream>
 
-// Memecah baris berformat "a|b|c" menjadi maks bagian; mengembalikan jumlah bagian.
 static int pecah(const string& s, string out[], int maks) {
     int jumlah = 0;
     size_t awal = 0;
@@ -42,7 +40,6 @@ bool simpanData(const DaftarBuku& b, const DaftarAnggota& a,
     return fb.good() && fa.good() && ft.good();
 }
 
-// Memuat data ke daftar yang sudah diinisialisasi. false bila berkas buku tidak ada.
 bool muatData(DaftarBuku& b, DaftarAnggota& a, DaftarTransaksi& t,
               const string& awalan) {
     ifstream fb(awalan + "_buku.txt");
@@ -54,7 +51,7 @@ bool muatData(DaftarBuku& b, DaftarAnggota& a, DaftarTransaksi& t,
         x.kode = f[0]; x.judul = f[1]; x.penulis = f[2];
         if (!parseInt(f[3], x.kategori) || !parseInt(f[4], x.tahun) ||
             !parseInt(f[5], x.stok) || !parseInt(f[6], x.totalDipinjam)) continue;
-        tambahBuku(b, x); // tambahBuku memvalidasi setiap baris
+        tambahBuku(b, x);
     }
     ifstream fa(awalan + "_anggota.txt");
     while (fa && getline(fa, baris)) {
@@ -81,7 +78,6 @@ bool muatData(DaftarBuku& b, DaftarAnggota& a, DaftarTransaksi& t,
     return true;
 }
 
-// Data contoh untuk demo (6 buku > kapasitas awal 4, sehingga array membesar).
 void isiDataContoh(DaftarBuku& b, DaftarAnggota& a, DaftarTransaksi& t) {
     tambahBuku(b, {"BK-001", "Algoritma dan Pemrograman", "Budi Santoso", 0, 2023, 3, 0});
     tambahBuku(b, {"BK-002", "Struktur Data dengan C++", "Wati Lestari", 0, 2024, 2, 0});
@@ -95,14 +91,13 @@ void isiDataContoh(DaftarBuku& b, DaftarAnggota& a, DaftarTransaksi& t) {
     tambahAnggota(a, {"AG-003", "Rudi Hartono", "Teknik Informatika", 0});
 
     int nomor, d, tl;
-    // Transaksi tepat waktu dan terlambat pada beberapa bulan di 2026
     pinjamBuku(t, b, a, "AG-001", "BK-001", {5, 1, 2026});
     nomor = t.data[t.n - 1].nomor;
     kembalikanBukuStatus(t, b, a, nomor, {10, 1, 2026}, d, tl);
 
     pinjamBuku(t, b, a, "AG-002", "BK-002", {3, 2, 2026});
     nomor = t.data[t.n - 1].nomor;
-    kembalikanBukuStatus(t, b, a, nomor, {14, 2, 2026}, d, tl); // terlambat 4 hari
+    kembalikanBukuStatus(t, b, a, nomor, {14, 2, 2026}, d, tl);
 
     pinjamBuku(t, b, a, "AG-001", "BK-003", {10, 3, 2026});
     nomor = t.data[t.n - 1].nomor;
@@ -110,8 +105,8 @@ void isiDataContoh(DaftarBuku& b, DaftarAnggota& a, DaftarTransaksi& t) {
 
     pinjamBuku(t, b, a, "AG-003", "BK-005", {1, 4, 2026});
     nomor = t.data[t.n - 1].nomor;
-    kembalikanBukuStatus(t, b, a, nomor, {20, 4, 2026}, d, tl); // terlambat 12 hari
+    kembalikanBukuStatus(t, b, a, nomor, {20, 4, 2026}, d, tl);
 
-    pinjamBuku(t, b, a, "AG-002", "BK-001", {2, 11, 2026});  // masih dipinjam
-    pinjamBuku(t, b, a, "AG-003", "BK-004", {3, 11, 2026});  // masih dipinjam
+    pinjamBuku(t, b, a, "AG-002", "BK-001", {2, 11, 2026});
+    pinjamBuku(t, b, a, "AG-003", "BK-004", {3, 11, 2026});
 }

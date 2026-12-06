@@ -1,9 +1,7 @@
-// buku.cpp - Modul Buku (F1 kelola, F5 pencarian, F6 pengurutan)
 #include "sipus.h"
 #include <iomanip>
 #include <iostream>
 
-// ---------- Memori dinamis ----------
 void inisialisasi(DaftarBuku& d, int kapasitasAwal) {
     if (kapasitasAwal < 1) kapasitasAwal = 1;
     d.data = new Buku[kapasitasAwal]();
@@ -18,7 +16,6 @@ void bebaskan(DaftarBuku& d) {
     d.kapasitas = 0;
 }
 
-// ---------- F1: kelola buku ----------
 static bool dataBukuValid(const string& judul, const string& penulis,
                           int kategori, int tahun, int stok) {
     return teksAman(judul) && teksAman(penulis) && kategori >= 0 &&
@@ -29,8 +26,8 @@ bool tambahBuku(DaftarBuku& d, const Buku& b) {
     if (!formatKodeValid(b.kode, "BK-")) return false;
     if (!dataBukuValid(b.judul, b.penulis, b.kategori, b.tahun, b.stok)) return false;
     if (b.totalDipinjam < 0) return false;
-    if (cariKode(d, b.kode) != nullptr) return false; // kode harus unik
-    pastikanKapasitas(d.data, d.n, d.kapasitas);      // membesar bila penuh
+    if (cariKode(d, b.kode) != nullptr) return false;
+    pastikanKapasitas(d.data, d.n, d.kapasitas);
     d.data[d.n++] = b;
     return true;
 }
@@ -80,7 +77,6 @@ void tampilBuku(const DaftarBuku& d) {
     }
 }
 
-// ---------- F5: pencarian ----------
 Buku* cariKode(DaftarBuku& d, const string& kode) {
     for (int i = 0; i < d.n; i++)
         if (d.data[i].kode == kode) return &d.data[i];
@@ -107,23 +103,21 @@ int cariJudul(const DaftarBuku& d, const string& kata) {
     return ditemukan;
 }
 
-// Binary search REKURSIF; array harus terurut menaik berdasarkan kode.
 int binarySearchKode(const Buku arr[], int kiri, int kanan, const string& kode) {
-    if (kiri > kanan) return -1;                    // basis: tidak ditemukan
+    if (kiri > kanan) return -1;
     int tengah = kiri + (kanan - kiri) / 2;
-    if (arr[tengah].kode == kode) return tengah;    // basis: ketemu
+    if (arr[tengah].kode == kode) return tengah;
     if (kode < arr[tengah].kode)
         return binarySearchKode(arr, kiri, tengah - 1, kode);
     return binarySearchKode(arr, tengah + 1, kanan, kode);
 }
 
 int cariKodeBiner(DaftarBuku& d, const string& kode) {
-    urutkanKode(d); // syarat binary search
+    urutkanKode(d);
     return binarySearchKode(d.data, 0, d.n - 1, kode);
 }
 
-// ---------- F6: pengurutan manual (selection sort, menukar record utuh) ----------
-typedef bool (*Pembanding)(const Buku&, const Buku&); // true jika a harus sebelum b
+typedef bool (*Pembanding)(const Buku&, const Buku&);
 
 static void urutkan(DaftarBuku& d, Pembanding sebelum) {
     for (int i = 0; i < d.n - 1; i++) {

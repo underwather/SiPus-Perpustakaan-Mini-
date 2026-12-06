@@ -1,4 +1,3 @@
-// transaksi.cpp - Modul Transaksi (F3 pinjam, F4 kembali + denda, F8 rekursif)
 #include "sipus.h"
 #include <iomanip>
 #include <iostream>
@@ -23,9 +22,6 @@ bool tambahTransaksi(DaftarTransaksi& d, const Transaksi& tr) {
     return true;
 }
 
-// ---------- F3: peminjaman ----------
-// Pointer ke record buku & anggota dipakai agar stok dan jumlah pinjaman
-// dapat diubah langsung melalui operator panah.
 Status pinjamBukuStatus(DaftarTransaksi& t, DaftarBuku& b, DaftarAnggota& a,
                         const string& idAg, const string& kodeBk,
                         const Tanggal& tgl) {
@@ -58,8 +54,6 @@ bool pinjamBuku(DaftarTransaksi& t, DaftarBuku& b, DaftarAnggota& a,
     return pinjamBukuStatus(t, b, a, idAg, kodeBk, tgl) == STATUS_OK;
 }
 
-// ---------- F4: pengembalian ----------
-// denda dan hariTerlambat adalah parameter keluaran (reference).
 Status kembalikanBukuStatus(DaftarTransaksi& t, DaftarBuku& b, DaftarAnggota& a,
                             int nomor, const Tanggal& tgl,
                             int& denda, int& hariTerlambat) {
@@ -107,15 +101,11 @@ void tampilTransaksiAktif(const DaftarTransaksi& t) {
     if (jumlah == 0) cout << "  (tidak ada)\n";
 }
 
-// ---------- F8: fungsi rekursif pada array of struct ----------
-// Total denda = denda elemen terakhir + total denda n-1 elemen sebelumnya.
 int totalDendaRekursif(const Transaksi arr[], int n) {
     if (n <= 0) return 0;
     return arr[n - 1].denda + totalDendaRekursif(arr, n - 1);
 }
 
-// Menelusuri ke elemen pertama dulu, lalu mencetak saat rekursi kembali
-// sehingga riwayat tampil berurutan dari yang terlama.
 int riwayatAnggotaRekursif(const Transaksi arr[], int n, const string& idAnggota,
                            bool cetak) {
     if (n <= 0) return 0;

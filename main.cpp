@@ -1,11 +1,7 @@
-// main.cpp - Program utama SiPus: menu, masukan tervalidasi, integrasi modul
 #include <iostream>
 #include <sstream>
 #include "sipus.h"
 using namespace std;
-
-// ---------- Fungsi masukan dengan validasi ----------
-// Semua fungsi baca mengembalikan false bila masukan berakhir (EOF).
 
 static bool bacaBaris(const string& prompt, string& hasil) {
     cout << prompt;
@@ -66,7 +62,6 @@ static bool bacaKategori(int& hasil) {
     return true;
 }
 
-// ---------- Menu Kelola Buku (F1, F6) ----------
 static void menuBuku(DaftarBuku& buku, DaftarTransaksi& transaksi) {
     int p;
     do {
@@ -117,7 +112,6 @@ static void menuBuku(DaftarBuku& buku, DaftarTransaksi& transaksi) {
     } while (p != 0);
 }
 
-// ---------- Menu Kelola Anggota (F2) ----------
 static void menuAnggota(DaftarAnggota& anggota) {
     int p;
     do {
@@ -146,7 +140,6 @@ static void menuAnggota(DaftarAnggota& anggota) {
     } while (p != 0);
 }
 
-// ---------- Pinjam (F3) dan Kembali (F4) ----------
 static void menuPinjam(DaftarTransaksi& t, DaftarBuku& b, DaftarAnggota& a) {
     string id, kode;
     Tanggal tgl;
@@ -175,7 +168,6 @@ static void menuKembali(DaftarTransaksi& t, DaftarBuku& b, DaftarAnggota& a) {
         cout << ">> Buku dikembalikan terlambat " << terlambat << " hari. Denda: Rp" << denda << "\n";
 }
 
-// ---------- Cari (F5) ----------
 static void menuCari(DaftarBuku& b) {
     int p;
     cout << "\n--- Cari Buku ---\n1. Berdasarkan judul\n2. Berdasarkan kode\n";
@@ -189,7 +181,7 @@ static void menuCari(DaftarBuku& b) {
     } else {
         string kode;
         if (!bacaKode("Kode buku: ", "BK-", kode)) return;
-        int pos = cariKodeBiner(b, kode); // binary search rekursif
+        int pos = cariKodeBiner(b, kode);
         if (pos < 0) {
             cout << ">> Buku dengan kode " << kode << " tidak ditemukan.\n";
         } else {
@@ -201,7 +193,6 @@ static void menuCari(DaftarBuku& b) {
     }
 }
 
-// ---------- Laporan (F7) ----------
 static void menuLaporan(const DaftarTransaksi& t, const DaftarBuku& b) {
     int tahun;
     if (!bacaInt("Tahun laporan (0 = semua tahun): ", 0, 2100, tahun)) return;
@@ -211,7 +202,6 @@ static void menuLaporan(const DaftarTransaksi& t, const DaftarBuku& b) {
     tampilRekap(rekap, NAMA_KATEGORI);
 }
 
-// ---------- Denda dan riwayat (F8) ----------
 static void menuDenda(const DaftarTransaksi& t) {
     int p;
     cout << "\n--- Denda & Riwayat ---\n1. Total denda seluruh transaksi\n2. Riwayat transaksi anggota\n";
@@ -227,7 +217,6 @@ static void menuDenda(const DaftarTransaksi& t) {
     }
 }
 
-// ---------- Berkas dan data contoh ----------
 static void menuBerkas(DaftarBuku& b, DaftarAnggota& a, DaftarTransaksi& t) {
     int p;
     cout << "\n--- Data ---\n1. Simpan ke berkas\n2. Isi data contoh (untuk demo)\n";
@@ -244,8 +233,8 @@ int main() {
     DaftarBuku buku;
     DaftarAnggota anggota;
     DaftarTransaksi transaksi;
-    inisialisasi(buku, KAPASITAS_AWAL);     // Kapasitas awal kecil agar
-    inisialisasi(anggota, KAPASITAS_AWAL);  // fitur pembesaran teruji
+    inisialisasi(buku, KAPASITAS_AWAL);
+    inisialisasi(anggota, KAPASITAS_AWAL);
     inisialisasi(transaksi, KAPASITAS_AWAL);
 
     if (muatData(buku, anggota, transaksi))
@@ -277,7 +266,7 @@ int main() {
 
     if (simpanData(buku, anggota, transaksi))
         cout << "[Data tersimpan otomatis ke data_*.txt]\n";
-    bebaskan(buku);       // Wajib: tidak boleh ada kebocoran
+    bebaskan(buku);
     bebaskan(anggota);
     bebaskan(transaksi);
     return 0;

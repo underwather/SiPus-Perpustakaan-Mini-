@@ -1,4 +1,3 @@
-// util.cpp - fungsi bantu: string, angka, dan tanggal
 #include "sipus.h"
 #include <cctype>
 #include <cerrno>
@@ -60,7 +59,6 @@ string potong(const string& s, size_t lebar) {
     return s.substr(0, lebar - 3) + "...";
 }
 
-// ---------- Tanggal ----------
 static bool kabisat(int y) { return (y % 4 == 0 && y % 100 != 0) || y % 400 == 0; }
 
 int hariDalamBulan(int bulan, int tahun) {
@@ -75,7 +73,6 @@ bool tanggalValid(const Tanggal& t) {
     return t.hari >= 1 && t.hari <= hariDalamBulan(t.bulan, t.tahun);
 }
 
-// Nomor hari berurutan (hari sejak 1970-01-01), algoritma days_from_civil.
 static int serialHari(const Tanggal& t) {
     int y = t.tahun, m = t.bulan, d = t.hari;
     if (m <= 2) y--;
