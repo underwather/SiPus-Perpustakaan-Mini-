@@ -1,3 +1,4 @@
+
 #include "sipus.h"
 #include <iomanip>
 #include <iostream>
@@ -60,10 +61,17 @@ Status kembalikanBukuStatus(DaftarTransaksi& t, DaftarBuku& b, DaftarAnggota& a,
     denda = 0;
     hariTerlambat = 0;
     Transaksi* tr = nullptr;
+
     for (int i = 0; i < t.n; i++)
-        if (t.data[i].nomor == nomor) { tr = &t.data[i]; break; }
+        if (t.data[i].nomor == nomor) {
+            tr = &t.data[i];
+            break;
+        }
+
     if (tr == nullptr || tr->selesai) return ERR_TRANSAKSI;
-    if (!tanggalValid(tgl) || selisihHari(tr->tglPinjam, tgl) < 0) return ERR_TANGGAL;
+    if (!tanggalValid(tgl) || selisihHari(tr->tglPinjam, tgl) < 0)
+        return ERR_TANGGAL;
+
     Buku* bk = cariKode(b, tr->kodeBuku);
     if (bk == nullptr) return ERR_BUKU;
     Anggota* ag = cariAnggota(a, tr->idAnggota);
@@ -90,14 +98,17 @@ bool kembalikanBuku(DaftarTransaksi& t, DaftarBuku& b, DaftarAnggota& a,
 void tampilTransaksiAktif(const DaftarTransaksi& t) {
     cout << "Transaksi yang masih berjalan:\n";
     int jumlah = 0;
+
     for (int i = 0; i < t.n; i++) {
         const Transaksi& tr = t.data[i];
         if (tr.selesai) continue;
+
         cout << "  No " << tr.nomor << " | " << tr.idAnggota << " | " << tr.kodeBuku
              << " | pinjam " << formatTanggal(tr.tglPinjam) << " | batas "
              << formatTanggal(tambahHari(tr.tglPinjam, LAMA_PINJAM)) << "\n";
         jumlah++;
     }
+
     if (jumlah == 0) cout << "  (tidak ada)\n";
 }
 
@@ -109,8 +120,10 @@ int totalDendaRekursif(const Transaksi arr[], int n) {
 int riwayatAnggotaRekursif(const Transaksi arr[], int n, const string& idAnggota,
                            bool cetak) {
     if (n <= 0) return 0;
+
     int jumlah = riwayatAnggotaRekursif(arr, n - 1, idAnggota, cetak);
     const Transaksi& tr = arr[n - 1];
+
     if (tr.idAnggota == idAnggota) {
         if (cetak) {
             cout << "  No " << tr.nomor << " | " << tr.kodeBuku << " | pinjam "
@@ -120,5 +133,111 @@ int riwayatAnggotaRekursif(const Transaksi arr[], int n, const string& idAnggota
         }
         jumlah++;
     }
+
     return jumlah;
+}
+
+void inisialisasi(StackUndo& s, int kapasitasAwal) {
+    if (kapasitasAwal < 1) kapasitasAwal = 1;
+    s.data = new UndoAksi[kapasitasAwal]();
+    s.n = 0;
+    s.kapasitas = kapasitasAwal;
+}
+
+void bebaskan(StackUndo& s) {
+    delete[] s.data;
+    s.data = nullptr;
+    s.n = 0;
+    s.kapasitas = 0;
+}
+
+Status pinjamBukuDenganUndo(DaftarTransaksi& t, DaftarBuku& b, DaftarAnggota& a,
+                            StackUndo& s, const string& idAg,
+                            const string& kodeBk, const Tanggal& tgl) {
+    pastikanKapasitas(s.data, s.n, s.kapasitas);
+
+    Status hasil = pinjamBukuStatus(t, b, a, idAg, kodeBk, tgl);
+    if (hasil != STATUS_OK) return hasil;
+
+    UndoAksi aksi;
+    aksi.jenis = UNDO_PINJAM;
+    aksi.transaksi = t.data[t.n - 1];
+    s.data[s.n++] = aksi;
+
+    return STATUS_OK;
+}
+
+Status kembalikanBukuDenganUndo(DaftarTransaksi& t, DaftarBuku& b,
+                                DaftarAnggota& a, StackUndo& s, int nomor,
+                                const Tanggal& tgl, int& denda,
+                                int& hariTerlambat) {
+    Transaksi* tr = nullptr;
+
+    for (int i = 0; i < t.n; i++)
+        if (t.data[i].nomor == nomor) {
+            tr = &t.data[i];
+            break;
+        }
+
+    if (tr == nullptr || tr->selesai) return ERR_TRANSAKSI;
+
+    Transaksi transaksiLama = *tr;
+    pastikanKapasitas(s.data, s.n, s.kapasitas);
+
+    Status hasil = kembalikanBukuStatus(t, b, a, nomor, tgl, denda, hariTerlambat);
+    if (hasil != STATUS_OK) return hasil;
+
+    UndoAksi aksi;
+    aksi.jenis = UNDO_KEMBALI;
+    aksi.transaksi = transaksiLama;
+    s.data[s.n++] = aksi;
+
+    return STATUS_OK;
+}
+
+bool undoTransaksi(StackUndo& s, DaftarTransaksi& t,
+                   DaftarBuku& b, DaftarAnggota& a) {
+    if (s.n == 0) return false;
+
+    const UndoAksi& aksi = s.data[s.n - 1];
+    const Transaksi& trUndo = aksi.transaksi;
+
+    Buku* bk = cariKode(b, trUndo.kodeBuku);
+    Anggota* ag = cariAnggota(a, trUndo.idAnggota);
+
+    if (bk == nullptr || ag == nullptr) return false;
+
+    int indeks = -1;
+    for (int i = 0; i < t.n; i++) {
+        if (t.data[i].nomor == trUndo.nomor &&
+            t.data[i].idAnggota == trUndo.idAnggota &&
+            t.data[i].kodeBuku == trUndo.kodeBuku) {
+            indeks = i;
+            break;
+        }
+    }
+
+    if (indeks == -1) return false;
+
+    if (aksi.jenis == UNDO_PINJAM) {
+        if (t.data[indeks].selesai) return false;
+
+        bk->stok++;
+        bk->totalDipinjam--;
+        ag->sedangPinjam--;
+
+        for (int i = indeks; i < t.n - 1; i++)
+            t.data[i] = t.data[i + 1];
+
+        t.n--;
+    } else {
+        if (!t.data[indeks].selesai) return false;
+
+        t.data[indeks] = aksi.transaksi;
+        bk->stok--;
+        ag->sedangPinjam++;
+    }
+
+    s.n--;
+    return true;
 }

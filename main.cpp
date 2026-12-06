@@ -1,5 +1,7 @@
+
 #include <iostream>
 #include <sstream>
+#include <cctype>
 #include "sipus.h"
 using namespace std;
 
@@ -34,7 +36,8 @@ static bool bacaInt(const string& prompt, int minimum, int maksimum, int& hasil)
 static bool bacaKode(const string& prompt, const string& awalan, string& hasil) {
     while (true) {
         if (!bacaBaris(prompt, hasil)) return false;
-        for (size_t i = 0; i < hasil.size(); i++) hasil[i] = (char)toupper((unsigned char)hasil[i]);
+        for (size_t i = 0; i < hasil.size(); i++)
+            hasil[i] = (char)toupper((unsigned char)hasil[i]);
         if (formatKodeValid(hasil, awalan)) return true;
         cout << "!! Format harus " << awalan << "xxx (contoh: " << awalan << "001).\n";
     }
@@ -140,12 +143,13 @@ static void menuAnggota(DaftarAnggota& anggota) {
     } while (p != 0);
 }
 
-static void menuPinjam(DaftarTransaksi& t, DaftarBuku& b, DaftarAnggota& a) {
+static void menuPinjam(DaftarTransaksi& t, DaftarBuku& b, DaftarAnggota& a,
+                       StackUndo& undo) {
     string id, kode;
     Tanggal tgl;
     if (!bacaKode("ID anggota : ", "AG-", id) || !bacaKode("Kode buku  : ", "BK-", kode) ||
         !bacaTanggal(tgl)) return;
-    Status s = pinjamBukuStatus(t, b, a, id, kode, tgl);
+    Status s = pinjamBukuDenganUndo(t, b, a, undo, id, kode, tgl);
     if (s == STATUS_OK) {
         cout << ">> Berhasil. Nomor transaksi: " << t.data[t.n - 1].nomor << "\n";
         cout << ">> Batas kembali: " << formatTanggal(tambahHari(tgl, LAMA_PINJAM))
@@ -155,12 +159,13 @@ static void menuPinjam(DaftarTransaksi& t, DaftarBuku& b, DaftarAnggota& a) {
     }
 }
 
-static void menuKembali(DaftarTransaksi& t, DaftarBuku& b, DaftarAnggota& a) {
+static void menuKembali(DaftarTransaksi& t, DaftarBuku& b, DaftarAnggota& a,
+                        StackUndo& undo) {
     tampilTransaksiAktif(t);
     int nomor, denda, terlambat;
     Tanggal tgl;
     if (!bacaInt("Nomor transaksi: ", 1, 1000000, nomor) || !bacaTanggal(tgl)) return;
-    Status s = kembalikanBukuStatus(t, b, a, nomor, tgl, denda, terlambat);
+    Status s = kembalikanBukuDenganUndo(t, b, a, undo, nomor, tgl, denda, terlambat);
     if (s != STATUS_OK) { cout << "!! Ditolak: " << pesanStatus(s) << "\n"; return; }
     if (terlambat == 0)
         cout << ">> Buku dikembalikan tepat waktu. Denda: Rp0\n";
@@ -217,25 +222,42 @@ static void menuDenda(const DaftarTransaksi& t) {
     }
 }
 
-static void menuBerkas(DaftarBuku& b, DaftarAnggota& a, DaftarTransaksi& t) {
+static void menuBerkas(DaftarBuku& b, DaftarAnggota& a, DaftarTransaksi& t,
+                       StackUndo& undo) {
     int p;
     cout << "\n--- Data ---\n1. Simpan ke berkas\n2. Isi data contoh (untuk demo)\n";
     if (!bacaInt("Pilihan: ", 1, 2, p)) return;
-    if (p == 1)
+    if (p == 1) {
         cout << (simpanData(b, a, t) ? ">> Data disimpan (data_*.txt).\n" : "!! Gagal menyimpan data.\n");
-    else {
+    } else {
         isiDataContoh(b, a, t);
+        undo.n = 0;
         cout << ">> Data contoh ditambahkan.\n";
     }
+}
+
+static void menuUndo(StackUndo& undo, DaftarTransaksi& t,
+                     DaftarBuku& b, DaftarAnggota& a) {
+    if (undo.n == 0) {
+        cout << "!! Tidak ada aksi yang dapat dibatalkan.\n";
+        return;
+    }
+    if (undoTransaksi(undo, t, b, a))
+        cout << ">> Aksi terakhir berhasil dibatalkan.\n";
+    else
+        cout << "!! Undo gagal. Data terkait mungkin sudah berubah.\n";
 }
 
 int main() {
     DaftarBuku buku;
     DaftarAnggota anggota;
     DaftarTransaksi transaksi;
+    StackUndo undo;
+
     inisialisasi(buku, KAPASITAS_AWAL);
     inisialisasi(anggota, KAPASITAS_AWAL);
     inisialisasi(transaksi, KAPASITAS_AWAL);
+    inisialisasi(undo, KAPASITAS_AWAL);
 
     if (muatData(buku, anggota, transaksi))
         cout << "[Data dimuat dari berkas: " << buku.n << " buku, " << anggota.n
@@ -248,24 +270,28 @@ int main() {
              << "2. Kelola Anggota    6. Cari Buku\n"
              << "3. Daftar Buku       7. Laporan Bulanan\n"
              << "4. Pinjam Buku       8. Denda & Riwayat\n"
-             << "9. Simpan / Data Contoh   0. Keluar\n";
-        if (!bacaInt("Pilihan: ", 0, 9, pilihan)) break;
+             << "9. Simpan / Data Contoh   10. Undo Aksi Terakhir\n"
+             << "0. Keluar\n";
+        if (!bacaInt("Pilihan: ", 0, 10, pilihan)) break;
         switch (pilihan) {
             case 1: menuBuku(buku, transaksi); break;
             case 2: menuAnggota(anggota); break;
             case 3: tampilBuku(buku); break;
-            case 4: menuPinjam(transaksi, buku, anggota); break;
-            case 5: menuKembali(transaksi, buku, anggota); break;
+            case 4: menuPinjam(transaksi, buku, anggota, undo); break;
+            case 5: menuKembali(transaksi, buku, anggota, undo); break;
             case 6: menuCari(buku); break;
             case 7: menuLaporan(transaksi, buku); break;
             case 8: menuDenda(transaksi); break;
-            case 9: menuBerkas(buku, anggota, transaksi); break;
+            case 9: menuBerkas(buku, anggota, transaksi, undo); break;
+            case 10: menuUndo(undo, transaksi, buku, anggota); break;
             default: break;
         }
     } while (pilihan != 0);
 
     if (simpanData(buku, anggota, transaksi))
         cout << "[Data tersimpan otomatis ke data_*.txt]\n";
+
+    bebaskan(undo);
     bebaskan(buku);
     bebaskan(anggota);
     bebaskan(transaksi);

@@ -1,3 +1,4 @@
+
 #ifndef SIPUS_H
 #define SIPUS_H
 
@@ -47,11 +48,27 @@ struct Transaksi {
 struct DaftarBuku {
     Buku* data; int n, kapasitas;
 };
+
 struct DaftarAnggota {
     Anggota* data; int n, kapasitas;
 };
+
 struct DaftarTransaksi {
     Transaksi* data; int n, kapasitas;
+};
+
+enum JenisUndo {
+    UNDO_PINJAM,
+    UNDO_KEMBALI
+};
+
+struct UndoAksi {
+    JenisUndo jenis;
+    Transaksi transaksi;
+};
+
+struct StackUndo {
+    UndoAksi* data; int n, kapasitas;
 };
 
 enum Status {
@@ -63,6 +80,7 @@ enum Status {
     ERR_BATAS,
     ERR_TRANSAKSI
 };
+
 const char* pesanStatus(Status s);
 
 template <typename T>
@@ -130,6 +148,18 @@ void tampilTransaksiAktif(const DaftarTransaksi& t);
 int totalDendaRekursif(const Transaksi arr[], int n);
 int riwayatAnggotaRekursif(const Transaksi arr[], int n, const string& idAnggota,
                            bool cetak = true);
+
+void inisialisasi(StackUndo& s, int kapasitasAwal);
+void bebaskan(StackUndo& s);
+Status pinjamBukuDenganUndo(DaftarTransaksi& t, DaftarBuku& b, DaftarAnggota& a,
+                            StackUndo& s, const string& idAg,
+                            const string& kodeBk, const Tanggal& tgl);
+Status kembalikanBukuDenganUndo(DaftarTransaksi& t, DaftarBuku& b,
+                                DaftarAnggota& a, StackUndo& s, int nomor,
+                                const Tanggal& tgl, int& denda,
+                                int& hariTerlambat);
+bool undoTransaksi(StackUndo& s, DaftarTransaksi& t,
+                   DaftarBuku& b, DaftarAnggota& a);
 
 void isiRekap(const DaftarTransaksi& t, const DaftarBuku& b,
               int rekap[][JML_BULAN], int tahun = 0);
