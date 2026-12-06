@@ -212,7 +212,6 @@ int main() {
     bebaskan(a2);
     bebaskan(t2);
 
-    // Pengujian Undo
     DaftarBuku bu;
     DaftarAnggota au;
     DaftarTransaksi tu;
@@ -262,6 +261,20 @@ int main() {
             bu.data[0].totalDipinjam == 0 &&
             au.data[0].sedangPinjam == 0 && undo.n == 0,
         "Undo: urutan LIFO berjalan benar");
+
+    cek(pinjamBukuDenganUndo(tu, bu, au, undo, "AG-101", "BK-101", t1) == STATUS_OK &&
+            kembalikanBukuDenganUndo(tu, bu, au, undo, 1,
+                                     {5, 11, 2026}, denda, telat) == STATUS_OK &&
+            bu.data[0].totalDipinjam == 1,
+        "Kumulatif: pinjam lalu kembali, totalDipinjam tetap 1");
+
+    cek(undoTransaksi(undo, tu, bu, au) &&
+            !tu.data[0].selesai && bu.data[0].totalDipinjam == 1,
+        "Kumulatif: undo kembali, totalDipinjam tetap 1");
+
+    cek(undoTransaksi(undo, tu, bu, au) &&
+            tu.n == 0 && bu.data[0].totalDipinjam == 0,
+        "Kumulatif: undo pinjam mengurangi totalDipinjam menjadi 0");
 
     bebaskan(undo);
     bebaskan(bu);
