@@ -96,7 +96,6 @@ Status kembalikanBukuStatus(DaftarTransaksi& t, DaftarBuku& b, DaftarAnggota& a,
     tr->denda = denda;
 
     bk->stok++;
-    bk->totalDipinjam--;
     ag->sedangPinjam--;
 
     return STATUS_OK;
@@ -279,7 +278,6 @@ bool undoTransaksi(StackUndo& s, DaftarTransaksi& t,
         t.data[indeks] = aksi.transaksi;
 
         bk->stok--;
-        bk->totalDipinjam++;
         ag->sedangPinjam++;
     }
 
